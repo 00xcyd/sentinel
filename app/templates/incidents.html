@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Incidents · Sentinel{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Response</p>
+    <h1>Incidents</h1>
+    <p class="muted">A small case manager for timeline, runbook, evidence, and postmortem.</p>
+  </div>
+  {% if can_edit %}
+  <a class="btn btn-primary" href="/incidents/new">New incident</a>
+  {% endif %}
+</div>
+
+<section class="card">
+  {% if incidents %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Severity</th>
+          <th>Incident</th>
+          <th>Status</th>
+          <th>Owner</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for incident in incidents %}
+        <tr>
+          <td><span class="badge sev-{{ incident.severity }}">{{ incident.severity }}</span></td>
+          <td>
+            <a href="/incidents/{{ incident.id }}">{{ incident.title }}</a>
+            <div class="muted small">{{ incident.summary[:110] }}{% if incident.summary|length > 110 %}…{% endif %}</div>
+          </td>
+          <td><span class="badge status-{{ incident.status }}">{{ incident.status }}</span></td>
+          <td class="muted small">{{ incident.owner.email }}</td>
+          <td class="muted small">{{ incident.created_at | dt }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">No incidents yet.</div>
+  {% endif %}
+</section>
+{% endblock %}

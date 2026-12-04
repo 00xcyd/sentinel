@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Sentinel{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='sentinel.css') }}">
+</head>
+<body>
+  {% if user %}
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="brand-mark">S</span>
+      <span>Sentinel</span>
+    </a>
+    <nav class="nav">
+      <a href="/" class="{{ 'active' if active == 'incidents' else '' }}">Incidents</a>
+      {% if user.role in ['admin', 'responder'] %}
+      <a href="/incidents/new" class="{{ 'active' if active == 'new' else '' }}">New incident</a>
+      {% endif %}
+      {% if user.role == 'admin' %}
+      <a href="/audit" class="{{ 'active' if active == 'audit' else '' }}">Audit</a>
+      {% endif %}
+    </nav>
+    <div class="userbox">
+      <span class="user-email">{{ user.email }}</span>
+      <form method="post" action="/logout" class="inline-form">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit" class="link-button">Sign out</button>
+      </form>
+    </div>
+  </header>
+  {% endif %}
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

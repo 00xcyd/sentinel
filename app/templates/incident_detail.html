@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}{{ incident.title }} · Sentinel{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="/">← Back to incidents</a></p>
+
+<div class="page-head">
+  <div>
+    <div class="badge-row">
+      <span class="badge sev-{{ incident.severity }}">{{ incident.severity }}</span>
+      <span class="badge status-{{ incident.status }}">{{ incident.status }}</span>
+    </div>
+    <h1>{{ incident.title }}</h1>
+    <div class="detail-meta">
+      <span>Owner: {{ incident.owner.email }}</span>
+      <span>Created: {{ incident.created_at | dt }}</span>
+      {% if incident.closed_at %}<span>Closed: {{ incident.closed_at | dt }}</span>{% endif %}
+    </div>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Summary</h2>
+  <p>{{ incident.summary }}</p>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head">
+      <h2>Timeline</h2>
+      <span class="muted">{{ incident.timeline | length }} events</span>
+    </div>
+    {% if incident.timeline %}
+    <ol class="timeline">
+      {% for event in incident.timeline | sort(attribute='event_time', reverse=true) %}
+      <li class="timeline-item">
+        <div class="timeline-time">{{ event.event_time | dt }}</div>
+        <div>{{ event.description }}</div>
+        <div class="timeline-actor">{{ event.actor.email }}</div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <div class="empty">No timeline events yet.</div>
+    {% endif %}
+
+    {% if can_edit %}
+    <form method="post" action="/incidents/{{ incident.id }}/timeline" class="stack-tight" style="margin-top:1rem">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="field">
+        <span>Add event</span>
+        <textarea name="description" rows="2" placeholder="What changed?" required></textarea>
+      </label>
+      <label class="field">
+        <span>Event time (optional)</span>
+        <input type="datetime-local" name="event_time">
+      </label>
+      <button class="btn btn-ghost" type="submit">Add to timeline</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Runbook</h2>
+      <span class="muted">{{ incident.runbook | selectattr('done') | list | length }}/{{ incident.runbook | length }} done</span>
+    </div>
+    <ul class="runbook">
+      {% for item in incident.runbook | sort(attribute='position') %}
+      <li class="runbook-item {{ 'done' if item.done else '' }}">
+        <div>
+          <div class="runbook-phase">{{ item.phase }}</div>
+          <div>{{ item.label }}</div>
+        </div>
+        {% if can_edit %}
+        <form method="post" action="/incidents/{{ incident.id }}/runbook/{{ item.id }}" class="inline-form">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="btn btn-ghost" type="submit">{{ 'Reopen' if item.done else 'Mark done' }}</button>
+        </form>
+        {% else %}
+        <span class="badge {{ 'status-resolved' if item.done else 'status-open' }}">{{ 'done' if item.done else 'open' }}</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Evidence</h2>
+    <span class="muted">Hash-only registry</span>
+  </div>
+  {% if incident.evidence %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Size</th>
+          <th>SHA-256</th>
+          <th>Uploaded by</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for evidence in incident.evidence | sort(attribute='created_at', reverse=true) %}
+        <tr>
+          <td>{{ evidence.filename }}<div class="muted small">{{ evidence.content_type }}</div></td>
+          <td class="muted small">{{ evidence.size | size }}</td>
+          <td><code class="evidence-hash">{{ evidence.sha256 }}</code></td>
+          <td class="muted small">{{ evidence.uploader.email }}</td>
+          <td class="muted small">{{ evidence.notes }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">No evidence registered yet.</div>
+  {% endif %}
+
+  {% if can_edit %}
+  <form method="post" action="/incidents/{{ incident.id }}/evidence" enctype="multipart/form-data" class="stack-tight" style="margin-top:1rem">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="field">
+      <span>Evidence file (max 5 MB)</span>
+      <input type="file" name="file" required>
+    </label>
+    <label class="field">
+      <span>Notes</span>
+      <input type="text" name="notes" placeholder="Where did this come from?">
+    </label>
+    <button class="btn btn-ghost" type="submit">Register evidence hash</button>
+  </form>
+  <p class="hint">The file bytes are hashed and discarded. Only metadata and the SHA-256 are stored.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Postmortem</h2>
+    <span class="badge status-{{ incident.status }}">{{ incident.status }}</span>
+  </div>
+
+  {% if can_edit %}
+  <form method="post" action="/incidents/{{ incident.id }}/postmortem" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="field">
+      <span>Root cause</span>
+      <textarea name="root_cause" rows="3">{{ incident.root_cause }}</textarea>
+    </label>
+    <label class="field">
+      <span>Impact</span>
+      <textarea name="impact" rows="3">{{ incident.impact }}</textarea>
+    </label>
+    <label class="field">
+      <span>Status</span>
+      <select name="new_status">
+        {% for status in statuses %}
+        <option value="{{ status }}" {{ 'selected' if incident.status == status else '' }}>{{ status }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="btn btn-primary" type="submit">Save postmortem</button>
+  </form>
+  {% else %}
+  <p><strong>Root cause:</strong> {{ incident.root_cause or '—' }}</p>
+  <p><strong>Impact:</strong> {{ incident.impact or '—' }}</p>
+  {% endif %}
+</section>
+{% endblock %}

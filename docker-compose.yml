@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: sentinel
+      POSTGRES_PASSWORD: sentinel
+      POSTGRES_DB: sentinel
+    ports:
+      - "5436:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinel -d sentinel"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+asyncpg://sentinel:sentinel@db:5432/sentinel
+      SECRET_KEY: ${SECRET_KEY:-dev-only-change-me}
+      RESPONDER_EMAIL: ${RESPONDER_EMAIL:-responder@example.com}
+      RESPONDER_PASSWORD: ${RESPONDER_PASSWORD:-change-me}
+      VIEWER_EMAIL: ${VIEWER_EMAIL:-viewer@example.com}
+      VIEWER_PASSWORD: ${VIEWER_PASSWORD:-change-me}
+      SECURE_COOKIES: "false"
+    ports:
+      - "8082:8082"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}New incident · Sentinel{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="/">← Back to incidents</a></p>
+
+<div class="page-head">
+  <div>
+    <p class="eyebrow">New</p>
+    <h1>Open an incident</h1>
+    <p class="muted">Use synthetic data for the demo. Do not paste real customer data.</p>
+  </div>
+</div>
+
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+
+<form method="post" action="/incidents" class="card stack">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label class="field">
+    <span>Title</span>
+    <input type="text" name="title" value="{{ form.title }}" placeholder="Suspicious login on web-01" required>
+  </label>
+  <label class="field">
+    <span>Severity</span>
+    <select name="severity">
+      {% for severity in severities %}
+      <option value="{{ severity }}" {{ 'selected' if form.severity == severity else '' }}>{{ severity }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="field">
+    <span>Summary</span>
+    <textarea name="summary" rows="4" placeholder="What happened, what is affected, what is the current state?" required>{{ form.summary }}</textarea>
+  </label>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Create incident</button>
+    <a class="btn btn-ghost" href="/">Cancel</a>
+  </div>
+</form>
+{% endblock %}
